@@ -3,7 +3,7 @@
 // With a password:
 //   npm run create-admin -- --name "Owner" --email you@example.com --password "StrongPass123"
 // Without a password (emails a "set your password" link, valid 48 hours):
-//   npm run create-admin -- --name "Owner" --email you@example.com
+//   npm run create-admin -- --name "Owner" --email you@example.com [--phone 9876543210]
 //
 // Running it again for an existing email resets that account (new password or new link).
 import crypto from 'crypto';
@@ -37,6 +37,7 @@ if (isNew) user = new User({ email, name: args.name || 'Admin', role: ROLES.ADMI
 user.role = ROLES.ADMIN;
 user.isActive = true;
 if (args.name) user.name = args.name;
+if (args.phone) user.phone = String(args.phone).trim();
 
 let inviteToken;
 if (args.password) {

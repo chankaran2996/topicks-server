@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    phone: { type: String, trim: true },
     password: { type: String, required: true, minlength: 8, select: false },
     role: { type: String, enum: ALL_ROLES, required: true },
     isActive: { type: Boolean, default: true },
@@ -55,7 +56,7 @@ userSchema.statics.findByPasswordToken = function (token) {
 };
 
 userSchema.methods.toSafeJSON = function () {
-  return { id: this._id, name: this.name, email: this.email, role: this.role };
+  return { id: this._id, name: this.name, email: this.email, phone: this.phone, role: this.role };
 };
 
 export default mongoose.model('User', userSchema);
