@@ -34,3 +34,25 @@ export const setPasswordInviteEmail = (name, link, hours) => ({
   ),
   text: `Hi ${name},\n\nAn account has been created for you. Set your password here (expires in ${hours} hours):\n${link}`,
 });
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+// rows: [{ code, name, units, sellByDate }]
+export const sellByAlertEmail = (rows, link) => {
+  const list = rows
+    .map((r) => `<br>• <b>${escape(r.code)}</b> ${escape(r.name)} — ${r.units} unit(s) left, sell by ${fmtDate(r.sellByDate)}`)
+    .join('');
+  return {
+    subject: `${rows.length} item(s) nearing their selling period`,
+    html: layout(
+      'Unsold stock reminder',
+      `These items reach their maximum selling period soon and still have stock:${list}`,
+      link,
+      'View items',
+      'You get this reminder once per item. Changing an item’s sell-by date resets it.'
+    ),
+    text: `These items reach their maximum selling period soon and still have stock:\n${rows
+      .map((r) => `- ${r.code} ${r.name}: ${r.units} unit(s) left, sell by ${fmtDate(r.sellByDate)}`)
+      .join('\n')}\n\nView them: ${link}`,
+  };
+};

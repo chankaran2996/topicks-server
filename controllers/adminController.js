@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
 import User from '../models/userModel.js';
+import Item, { SELL_BY_WARNING_DAYS } from '../models/itemModel.js';
 import { ROLES } from '../config/roles.js';
 import { sendMail, mailConfigured } from '../config/mailer.js';
 import { setPasswordInviteEmail } from '../utils/emailTemplates.js';
@@ -51,16 +52,24 @@ const findTarget = async (req, res) => {
 
 // GET /api/admin/overview
 export const overview = async (req, res) => {
-  const [total, active, pending, recent] = await Promise.all([
+  const sellBySoon = { totalUnits: { $gt: 0 }, sellByDate: { $lte: new Date(Date.now() + SELL_BY_WARNING_DAYS * 864e5) } };
+  const [total, active, pending, recent, items, sellByDue, sellByList] = await Promise.all([
     User.countDocuments({ role: ROLES.ADMIN }),
     User.countDocuments({ role: ROLES.ADMIN, isActive: true }),
     User.countDocuments({ role: ROLES.ADMIN, isActive: true, hasPassword: false }),
     User.find({ lastLoginAt: { $exists: true } }).sort({ lastLoginAt: -1 }).limit(5),
+    Item.countDocuments(),
+    Item.countDocuments(sellBySoon),
+    Item.find(sellBySoon).sort({ sellByDate: 1 }).limit(5).populate('productName', 'name'),
   ]);
   res.json({
     message: `Welcome back, ${req.user.name}`,
-    stats: { admins: total, active, pendingInvites: pending },
+    stats: { admins: total, active, pendingInvites: pending, items },
     recentLogins: recent.map(toRow),
+    sellBy: {
+      count: sellByDue,
+      items: sellByList.map((i) => ({ id: i._id, code: i.code, name: i.productName?.name || '', units: i.totalUnits, sellByDate: i.sellByDate })),
+    },
     mailConfigured,
   });
 };
